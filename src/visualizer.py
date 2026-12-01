@@ -2,7 +2,7 @@ from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
-    #Genera un grafico de dispersion de ingresos vs egresos por mes, con lineas de tendencia y lo guarda en output_path
+
 def plot_balance_mensual(df_balance: pd.DataFrame, output_path: Path) -> None:
   x = np.arange(len(df_balance['mes']))
 
@@ -34,16 +34,16 @@ def plot_balance_mensual(df_balance: pd.DataFrame, output_path: Path) -> None:
   #Panel inferior, barras de ingresos vs egresos 
   ax2.bar(
       x - 0.175,
-      df_balance['ingresos'],
+      df_balance['total_ingresos'],
       width=0.35,
-      label='Ingresos',
+      label='Total Ingresos',
       color='seagreen',
   )
   ax2.bar(
       x + 0.175,
-      df_balance['egresos'],
+      df_balance['total_gastos'],
       width=0.35,
-      label='Egresos',
+      label='Total Gastos',
       color='crimson',
   )
   ax2.set_xlabel('Mes')
