@@ -96,7 +96,7 @@ def plot_anomalias_categoria(df_gastos_tagged: pd.DataFrame, output_path: Path) 
                 color='green', label='Normal')
     plt.scatter(anomalias['categoria'],
                 anomalias['monto_usd'], color='red', label='Anomalía')
-    plt.xlabel('categoria')
+    plt.xlabel('Categoría')
     plt.ylabel('Monto (USD)')
     plt.title('Dispersión de Gastos por Categoría')
     plt.legend()
