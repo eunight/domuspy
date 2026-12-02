@@ -1,11 +1,19 @@
+"""Cálculos de balances, gastos y morosidad a partir de datos validados."""
+
 import pandas as pd
+
 
 def _compute_payment_breakdown(
     df_ingresos: pd.DataFrame
 ) -> pd.DataFrame:
-    """
-    Calcula la deuda, el saldo a favor y el monto
-    aplicado a la cuota de cada registro mensual.
+    """Calcula la deuda, el excedente y el pago aplicado de cada registro.
+
+    Args:
+        df_ingresos: Pagos y cuotas esperadas por unidad y mes.
+
+    Returns:
+        Copia de los ingresos con las columnas de deuda, saldo a favor
+        y monto aplicado.
     """
 
     df = df_ingresos.copy()
@@ -24,18 +32,22 @@ def _compute_payment_breakdown(
 
     return df
 
+
 def compute_monthly_balance(df_gastos: pd.DataFrame, df_ingresos: pd.DataFrame) -> pd.DataFrame:
-    """
-    Calcula el balance financiero por mes correspondiente.
+    """Calcula los balances financieros mensuales del condominio.
 
-    Distingue entre ingresos recibidos, cuotas esperadas,
-    ingresos aplicados, deuda mensual y saldos a favor.
+    Distingue los ingresos recibidos, cuotas esperadas, ingresos aplicados,
+    deuda mensual y saldos a favor. El balance acumulado es una suma de los
+    balances netos del período y no representa necesariamente el saldo
+    bancario real del condominio.
 
-    Calcula el balance neto, el balance del período sin
-    excedentes y el balance acumulado de los períodos analizados.
+    Args:
+        df_gastos: Gastos del condominio agrupables por mes de período.
+        df_ingresos: Ingresos agrupables por mes correspondiente.
 
-    El balance acumulado no representa necesariamente el
-    saldo bancario real del condominio.
+    Returns:
+        DataFrame con ingresos, gastos, balances, cuotas, pagos aplicados,
+        deuda y saldos a favor de cada mes.
     """
     gastos_mensuales = df_gastos.groupby(
         "mes_periodo", as_index=False
@@ -74,11 +86,11 @@ def compute_monthly_balance(df_gastos: pd.DataFrame, df_ingresos: pd.DataFrame) 
     balance = balance.fillna(0)
 
     balance["balance_neto"] = (
-            balance["total_ingresos"] - balance["total_gastos"]
+        balance["total_ingresos"] - balance["total_gastos"]
     )
 
     balance["balance_del_periodo"] = (
-            balance["ingresos_aplicados"] - balance["total_gastos"]
+        balance["ingresos_aplicados"] - balance["total_gastos"]
     )
 
     balance = balance.sort_values(
@@ -103,11 +115,16 @@ def compute_monthly_balance(df_gastos: pd.DataFrame, df_ingresos: pd.DataFrame) 
         "balance_acumulado"
     ]]
 
+
 def summarize_expenses_by_category(df_gastos: pd.DataFrame) -> pd.DataFrame:
-    """
-    Agrupa los gastos por categoría y calcula el conteo
-    de facturas, total, promedio, mediana y porcentaje
-    respecto al gasto total. Ordenado de mayor a menor gasto total.
+    """Resume los gastos por categoría, ordenados por total descendente.
+
+    Args:
+        df_gastos: Gastos con categoría y monto en dólares.
+
+    Returns:
+        DataFrame con el conteo, total, promedio, mediana y porcentaje
+        del gasto total de cada categoría.
     """
     resumen = df_gastos.groupby(
         "categoria", as_index=False
@@ -122,7 +139,7 @@ def summarize_expenses_by_category(df_gastos: pd.DataFrame) -> pd.DataFrame:
 
     if total_gastos > 0:
         resumen["porcentaje_total_pct"] = (
-                resumen["total_usd"] / total_gastos * 100
+            resumen["total_usd"] / total_gastos * 100
         ).round(2)
     else:
         resumen["porcentaje_total_pct"] = 0.0
@@ -135,17 +152,20 @@ def summarize_expenses_by_category(df_gastos: pd.DataFrame) -> pd.DataFrame:
 
     return resumen
 
+
 def compute_delinquency_by_unit(df_ingresos: pd.DataFrame) -> pd.DataFrame:
-    """
-    Calcula las cuotas esperadas, los pagos realizados,
-    la deuda acumulada, los pagos aplicados, los saldos
-    a favor y la tasa de morosidad por unidad.
+    """Calcula la deuda y la tasa de morosidad acumuladas por unidad.
 
-    La deuda se calcula individualmente por mes.
-    Los pagos excedentes no compensan automáticamente
-    las deudas de otros períodos.
+    La deuda se calcula por mes; los pagos excedentes no compensan
+    automáticamente deudas de otros períodos.
 
-    Ordenado de mayor a menor deuda acumulada.
+    Args:
+        df_ingresos: Pagos y cuotas esperadas por unidad y mes.
+
+    Returns:
+        DataFrame con cuotas esperadas, pagos, deuda acumulada, pagos
+        aplicados, saldos a favor y tasa de morosidad, ordenado por deuda
+        descendente.
     """
     df = _compute_payment_breakdown(df_ingresos)
 

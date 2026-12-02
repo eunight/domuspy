@@ -1,3 +1,5 @@
+"""Validación y limpieza de los datos de gastos e ingresos."""
+
 from __future__ import annotations
 import re
 from typing import Any
@@ -6,7 +8,7 @@ RIFPAT = re.compile(r"^[JVGPE]-\d{8}-\d$")
 FECHAPAT = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MESPAT = re.compile(r"^\d{4}-\d{2}$")
 
-CATEGORIAS_VALIDAS = { #extraido del SCHEMA.MD, no me funen
+CATEGORIAS_VALIDAS = {
     "Ascensores",
     "Limpieza",
     "Hidroneumático",
@@ -15,7 +17,7 @@ CATEGORIAS_VALIDAS = { #extraido del SCHEMA.MD, no me funen
     "Administración",
 }
 
-UNIDADES_VALIDAS = { #igual que el anterior, extraido del SCHEMA.MD
+UNIDADES_VALIDAS = {
     "PB-A", "PB-B",
     "1-A", "1-B",
     "2-A", "2-B",
@@ -50,23 +52,47 @@ COLUMNAS_INGRESOS = [
 
 
 def _validar_columnas_obligatorias(df: pd.DataFrame, columnas: list[str]) -> None:
+    """Comprueba que el DataFrame contenga todas las columnas requeridas.
+
+    Args:
+        df: DataFrame que se va a validar.
+        columnas: Nombres de las columnas obligatorias.
+
+    Raises:
+        ValueError: Si falta alguna columna requerida.
+    """
     faltantes = [col for col in columnas if col not in df.columns]
     if faltantes:
-        raise ValueError(f"Faltan columnas obligatorias en el CSV: {faltantes}")
+        raise ValueError(
+            f"Faltan columnas obligatorias en el CSV: {faltantes}")
 
 
 def _es_rif_valido(rif: Any) -> bool:
+    """Indica si el valor cumple el formato establecido para un RIF.
+
+    Args:
+        rif: Valor que se desea comprobar.
+
+    Returns:
+        ``True`` si el RIF cumple el patrón; de lo contrario, ``False``.
+    """
     if pd.isna(rif):
         return False
     return bool(RIFPAT.match(str(rif).strip()))
 
 
 def validate_and_clean_expenses(df_gastos: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """
-    Valida formato de RIF y si tenemos facturas duplicadas.
-    Retorna:
-        df_clean: DataFrame con registros válidos listos para análisis.
-        df_rejected: DataFrame con registros rechazados y columna 'motivo_rechazo'
+    """Valida los gastos y separa los registros aceptados y rechazados.
+
+    Comprueba las columnas requeridas, el formato del RIF, el monto,
+    la categoría, la fecha, el período y las facturas duplicadas.
+
+    Args:
+        df_gastos: Gastos que se van a validar.
+
+    Returns:
+        Tupla con el DataFrame limpio y el DataFrame rechazado, que incluye
+        la columna ``motivo_rechazo``.
     """
     _validar_columnas_obligatorias(df_gastos, COLUMNAS_GASTOS)
 
@@ -89,7 +115,8 @@ def validate_and_clean_expenses(df_gastos: pd.DataFrame) -> tuple[pd.DataFrame, 
     df["monto_usd"] = pd.to_numeric(df["monto_usd"], errors="coerce")
 
     # Duplicados por mismo rif_proveedor y mismo nro_factura
-    mask_duplicados = df.duplicated(subset=["rif_proveedor", "nro_factura"], keep="first")
+    mask_duplicados = df.duplicated(
+        subset=["rif_proveedor", "nro_factura"], keep="first")
 
     for idx, row in df.iterrows():
         pos = df.index.get_loc(idx)
@@ -113,7 +140,8 @@ def validate_and_clean_expenses(df_gastos: pd.DataFrame) -> tuple[pd.DataFrame, 
             motivos_por_fila[pos].append("nro_factura vacío")
 
         if mask_duplicados.loc[idx]:
-            motivos_por_fila[pos].append("Factura duplicada (mismo RIF y nro_factura)")
+            motivos_por_fila[pos].append(
+                "Factura duplicada (mismo RIF y nro_factura)")
 
     df["motivo_rechazo"] = ["; ".join(m) for m in motivos_por_fila]
 
@@ -125,9 +153,16 @@ def validate_and_clean_expenses(df_gastos: pd.DataFrame) -> tuple[pd.DataFrame, 
 
 
 def validate_incomes(df_ingresos: pd.DataFrame) -> pd.DataFrame:
-    """
-    Verifica consistencia de columnas, tipos numéricos y estados ('Pagado', 'Parcial', 'Pendiente').
-    Retorna el DataFrame limpio de ingresos.
+    """Valida los ingresos y devuelve únicamente las filas aceptadas.
+
+    Comprueba las columnas requeridas, unidad, período, estado, montos,
+    fecha de pago y duplicados por unidad y período.
+
+    Args:
+        df_ingresos: Ingresos que se van a validar.
+
+    Returns:
+        DataFrame con los ingresos válidos.
     """
     _validar_columnas_obligatorias(df_ingresos, COLUMNAS_INGRESOS)
 
@@ -140,7 +175,8 @@ def validate_incomes(df_ingresos: pd.DataFrame) -> pd.DataFrame:
     df["cuota_esperada_usd"] = pd.to_numeric(df["cuota_esperada_usd"], errors="coerce")
     df["monto_pagado_usd"] = pd.to_numeric(df["monto_pagado_usd"], errors="coerce")
 
-    mask_duplicados = df.duplicated(subset=["unidad", "mes_correspondiente"], keep="first")
+    mask_duplicados = df.duplicated(
+        subset=["unidad", "mes_correspondiente"], keep="first")
 
     for idx, row in df.iterrows():
         valido = True

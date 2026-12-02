@@ -1,6 +1,8 @@
+"""Generación reproducible de datos de ejemplo para la auditoría."""
+
 from __future__ import annotations
 
-from datetime import date, timedelta
+# from datetime import date, timedelta
 from pathlib import Path
 import random
 
@@ -8,6 +10,15 @@ import pandas as pd
 
 
 def generar_meses_consecutivos(inicio_yyyy_mm: str, cantidad: int) -> list[str]:
+    """Genera una secuencia de meses consecutivos en formato ``YYYY-MM``.
+
+    Args:
+        inicio_yyyy_mm: Mes inicial de la secuencia.
+        cantidad: Número de meses que se van a generar.
+
+    Returns:
+        Lista de meses consecutivos en formato ``YYYY-MM``.
+    """
     anio, mes = map(int, inicio_yyyy_mm.split("-"))
     meses: list[str] = []
     for _ in range(cantidad):
@@ -20,6 +31,15 @@ def generar_meses_consecutivos(inicio_yyyy_mm: str, cantidad: int) -> list[str]:
 
 
 def generar_gastos(meses: list[str], ruta_salida: Path) -> pd.DataFrame:
+    """Genera gastos de ejemplo y los guarda en un archivo CSV.
+
+    Args:
+        meses: Períodos mensuales para los que se generarán gastos.
+        ruta_salida: Ruta del archivo CSV que se va a crear.
+
+    Returns:
+        DataFrame con los gastos generados.
+    """
     rng = random.Random(2026)
 
     proveedores = {
@@ -149,6 +169,15 @@ def generar_gastos(meses: list[str], ruta_salida: Path) -> pd.DataFrame:
 
 
 def generar_ingresos(meses: list[str], ruta_salida: Path) -> pd.DataFrame:
+    """Genera ingresos de ejemplo y los guarda en un archivo CSV.
+
+    Args:
+        meses: Períodos mensuales para los que se generarán ingresos.
+        ruta_salida: Ruta del archivo CSV que se va a crear.
+
+    Returns:
+        DataFrame con los ingresos generados.
+    """
     rng = random.Random(2026)
     unidades = [
         "PB-A", "PB-B",
@@ -207,6 +236,11 @@ def generar_ingresos(meses: list[str], ruta_salida: Path) -> pd.DataFrame:
 
 
 def main() -> None:
+    """Genera los archivos CSV de ejemplo para gastos e ingresos.
+
+    Returns:
+        ``None``.
+    """
     meses = generar_meses_consecutivos("2025-01", 18)
     data_dir = Path("data")
     data_dir.mkdir(parents=True, exist_ok=True)

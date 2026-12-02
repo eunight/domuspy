@@ -1,3 +1,5 @@
+"""Ejecución del proceso de auditoría financiera de DomusPy."""
+
 from pathlib import Path
 import sys
 import pandas as pd
@@ -13,14 +15,28 @@ from src.visualizer import generate_audit_charts
 
 
 class DomusPyPipeline:
-    """Orquestador principal del MVP DomusPy - Equipo NaN (SIC 2026)."""
+    """Orquesta la validación, el análisis y la generación de reportes."""
 
     def __init__(self, data_dir: Path, output_dir: Path) -> None:
+        """Configura las rutas de entrada y salida del proceso.
+
+        Args:
+            data_dir: Directorio que contiene los archivos CSV de entrada.
+            output_dir: Directorio donde se guardarán los reportes.
+        """
         self.data_dir = data_dir
         self.output_dir = output_dir
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
     def load_datasets(self) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Carga los archivos CSV de gastos e ingresos.
+
+        Returns:
+            Tupla con los DataFrames de gastos e ingresos, en ese orden.
+
+        Raises:
+            FileNotFoundError: Si falta alguno de los archivos CSV requeridos.
+        """
         gastos_path = self.data_dir / "gastos_condominio.csv"
         ingresos_path = self.data_dir / "ingresos_cuotas.csv"
 
@@ -35,6 +51,11 @@ class DomusPyPipeline:
         return df_gastos, df_ingresos
 
     def run(self) -> None:
+        """Ejecuta la auditoría y exporta sus reportes y gráficos.
+
+        Returns:
+            ``None``.
+        """
         print("=" * 60)
         print("DOMUSPY | AUDITORÍA FINANCIERA DE CONDOMINIOS (MVP)")
         print("=" * 60)
@@ -91,6 +112,6 @@ if __name__ == "__main__":
     )
     try:
         pipeline.run()
-    except Exception as error:
+    except Exception as error:  # Catching too general exception Exception
         print(f"\n[ERROR DE EJECUCIÓN] {error}", file=sys.stderr)
         sys.exit(1)
