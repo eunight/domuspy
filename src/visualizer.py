@@ -6,14 +6,22 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def plot_balance_mensual(df_balance: pd.DataFrame, output_path: Path) -> None:
+def plot_balance_mensual(
+    df_balance: pd.DataFrame,
+    output_path: Path,
+    year: int | None = None,
+) -> None:
     """Genera y guarda el gráfico del balance y los totales mensuales.
 
     Args:
-        df_balance: Balances mensuales, ingresos y gastos.
+        df_balance: Balances mensuales, ingresos y gastos de un año.
         output_path: Ruta del archivo de imagen que se va a crear.
+        year: Año correspondiente a los datos para mostrar en el título.
     """
-    x = np.arange(len(df_balance['mes']))
+    months = pd.to_datetime(
+        df_balance['mes'].astype(str), format='%Y-%m'
+    ).dt.strftime('%m')
+    x = np.arange(len(months))
 
     fig, (ax1, ax2) = plt.subplots(
         2,
@@ -35,12 +43,17 @@ def plot_balance_mensual(df_balance: pd.DataFrame, output_path: Path) -> None:
     ax1.axhline(
         0, color='gray', linestyle=':', linewidth=2
     )  # Línea de referencia en 0
-    ax1.set_title('Balance Mensual del Condominio')
+    title = (
+        f'Balance Mensual del Condominio - {year}'
+        if year is not None
+        else 'Balance Mensual del Condominio'
+    )
+    ax1.set_title(title)
     ax1.set_ylabel('Balance Neto (USD)')
     ax1.grid(axis='y', linestyle='--', alpha=0.5)
     ax1.legend()
 
-    # Panel inferior, barras de ingresos vs egresos
+    # Panel inferior, barras de ingresos vs gastos
     ax2.bar(
         x - 0.175,
         df_balance['total_ingresos'],
@@ -62,7 +75,7 @@ def plot_balance_mensual(df_balance: pd.DataFrame, output_path: Path) -> None:
         0, 1.02), ncol=2, frameon=False)
 
     ax2.set_xticks(x)
-    ax2.set_xticklabels(df_balance['mes'])
+    ax2.set_xticklabels(months)
 
     plt.tight_layout()
     fig.savefig(output_path, dpi=150, bbox_inches='tight')
@@ -130,10 +143,14 @@ def generate_audit_charts(
     output_dir.mkdir(parents=True, exist_ok=True)
     paths = []
 
-    # Gráfico de balance mensual
-    balance_path = output_dir / "balance_mensual.png"
-    plot_balance_mensual(df_balance, balance_path)
-    paths.append(balance_path)
+    # Gráficos de balance mensual (uno por año)
+    years = pd.to_datetime(
+        df_balance['mes'].astype(str), format='%Y-%m'
+    ).dt.year
+    for year, df_year in df_balance.groupby(years):
+        balance_path = output_dir / f"balance_mensual_{year}.png"
+        plot_balance_mensual(df_year, balance_path, year=int(year))
+        paths.append(balance_path)
 
     # Gráfico de anomalías por categoría
     anomalias_path = output_dir / "anomalias_categoria.png"
